@@ -1,0 +1,63 @@
+# GA4 E-commerce Funnel Analysis (BigQuery)
+
+Funnel and device analysis on the public GA4 sample e-commerce dataset, built with SQL in BigQuery.
+
+## Business question
+
+Where do users drop off in the purchase funnel, and does the pattern differ by device?
+
+## Data
+
+- Source: `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+- Period: 2020-11-01 to 2021-01-31
+- Users are counted with `user_pseudo_id`
+
+## Method
+
+1. Profiled event volumes by `event_name` to confirm the funnel events exist.
+2. Counted **distinct users** per funnel step (`view_item` → `add_to_cart` → `begin_checkout` → `add_shipping_info` → `add_payment_info` → `purchase`), split by `device.category`.
+3. Calculated step-to-step and overall conversion rates with `SAFE_DIVIDE`.
+
+**Limitation:** the funnel is non-sequential. A user counts at a step if they triggered that event at any point in the period, regardless of order. Users active on more than one device appear in more than one device row.
+
+## Key findings
+
+| Device | Users viewing item | Purchasers | Overall conversion |
+|---|---|---|---|
+| Desktop | 36,323 | 2,541 | 7.0% |
+| Mobile | 24,810 | 1,851 | 7.5% |
+| Tablet | 1,443 | 97 | 6.7% |
+
+1. **Biggest overall loss is at the product page.** About 80% of users who view an item do not add it to cart (19-21% view-to-cart on all devices).
+2. **Biggest loss inside checkout is between shipping info and payment info.** Roughly 40% of users drop at this step on desktop and mobile, while the step before it loses almost no one.
+3. **Device differences are small.** Mobile converts slightly higher than desktop (7.5% vs 7.0%). An approximate two-proportion z-test gives p ≈ 0.03, but the test ignores multi-device overlap, so treat it as indicative. Tablet has only 97 purchases, too few for firm conclusions.
+
+The data shows where users drop, not why. Reasons are hypotheses to test, not findings.
+
+## Verification
+
+AI assistance was used to draft the SQL. Results were checked against source data:
+
+- **Distinct-user cross-check:** a separate query returned 61,252 distinct users with `view_item` and 4,419 with `purchase` (overall conversion 7.2%). The device-level totals (62,576 and 4,489) are slightly higher because multi-device users are counted in each device row. The difference (about 2% and 1.6%) matches that explanation.
+- **Sequence anomaly:** on mobile, `add_shipping_info` (3,969 users) is one user higher than `begin_checkout` (3,968). This is possible because the funnel is non-sequential, and it does not affect the conclusions.
+
+## Suggested A/B test
+
+- **Hypothesis:** showing shipping costs earlier in checkout reduces drop-off at the payment step.
+- **Primary metric:** shipping-to-payment step rate
+- **Guardrail metric:** overall purchase conversion
+- **Segments to monitor:** desktop vs mobile
+
+## Queries
+
+- `01_event_profile.sql`: event counts by `event_name`
+- `02_funnel_by_device.sql`: funnel by device
+- `03_validation_distinct_users.sql`: distinct-user cross-check
+
+## Tools
+
+BigQuery (SQL), Looker Studio / Tableau Public for visualization
+
+## Dashboard
+
+https://datastudio.google.com/reporting/f8ed8c99-ed0e-45b1-9430-68028934c773
