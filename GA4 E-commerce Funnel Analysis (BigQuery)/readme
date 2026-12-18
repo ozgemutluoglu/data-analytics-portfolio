@@ -64,3 +64,4 @@ BigQuery (SQL), Looker Studio / Tableau Public for visualization
 ![Funnel dashboard](images/funnel_dashboard.png)
 
 [Open interactive dashboard]  (https://datastudio.google.com/reporting/f8ed8c99-ed0e-45b1-9430-68028934c773)
+The chart sums users across devices (7.17% overall); the 7.2% in the findings uses distinct users across all devices.
